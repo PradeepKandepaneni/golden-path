@@ -1,0 +1,12 @@
+# binaries
+/golden-path
+*.exe
+# test / coverage
+*.out
+coverage.*
+# local env
+.env
+# editor
+.idea/
+.vscode/
+.DS_Store

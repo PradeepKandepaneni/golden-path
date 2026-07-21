@@ -1,0 +1,12 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: golden-path
+nodes:
+  - role: control-plane
+    # Map the node's NodePort 30080 to your laptop's localhost:8080 so you can
+    # `curl localhost:8080` without port-forwarding. Used by `make deploy` +
+    # the NodePort overlay in the Makefile.
+    extraPortMappings:
+      - containerPort: 30080
+        hostPort: 8080
+        protocol: TCP

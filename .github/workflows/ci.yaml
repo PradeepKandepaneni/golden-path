@@ -1,0 +1,63 @@
+name: ci
+
+# Runs on every push and PR. On a PUBLIC repo, GitHub Actions minutes are
+# unlimited and free, and the kind cluster runs inside the runner — so this
+# entire pipeline, including a live Kubernetes deploy, costs nothing.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - name: Vet
+        run: go vet ./...
+      - name: Unit tests
+        run: go test ./... -v
+
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compute image tag from git SHA
+        id: vars
+        run: echo "sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Build image
+        run: |
+          docker build \
+            -t golden-path:${{ steps.vars.outputs.sha }} \
+            --build-arg VERSION=${{ steps.vars.outputs.sha }} .
+
+      - name: Create kind cluster
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: golden-path
+          config: kind/kind-config.yaml
+
+      - name: Load image into kind
+        run: kind load docker-image golden-path:${{ steps.vars.outputs.sha }} --name golden-path
+
+      - name: Pin manifest to this build's immutable tag
+        run: sed -i "s|golden-path:local|golden-path:${{ steps.vars.outputs.sha }}|" k8s/deployment.yaml
+
+      - name: Deploy
+        run: |
+          kubectl apply -f k8s/
+          kubectl rollout status deployment/golden-path --timeout=120s
+
+      - name: Smoke test (in-cluster)
+        run: |
+          kubectl run smoke \
+            --image=curlimages/curl:8.7.1 \
+            --restart=Never --rm -i --quiet \
+            -- -sf --max-time 10 http://golden-path/ | tee /tmp/out
+          grep -q "golden path" /tmp/out

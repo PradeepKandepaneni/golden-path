@@ -1,0 +1,17 @@
+# Local convenience only. Pairs with kind-config.yaml's extraPortMapping so that
+# `curl localhost:8080` reaches the app. Not applied in CI and not part of the
+# "production" manifests in k8s/.
+apiVersion: v1
+kind: Service
+metadata:
+  name: golden-path-local
+  labels:
+    app: golden-path
+spec:
+  type: NodePort
+  selector:
+    app: golden-path
+  ports:
+    - port: 80
+      targetPort: 8080
+      nodePort: 30080
