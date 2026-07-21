@@ -1,3 +1,5 @@
+![ci](https://github.com/PradeepKandepaneni/golden-path/actions/workflows/ci.yaml/badge.svg)
+
 # golden-path
 
 A minimal, **runnable-for-free** platform-engineering golden path: open a PR and a
