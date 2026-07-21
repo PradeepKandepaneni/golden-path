@@ -45,6 +45,7 @@ spec:
           # later enforce cluster-wide (roadmap item 3).
           securityContext:
             runAsNonRoot: true
+            runAsUser: 65532
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities:
