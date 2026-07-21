@@ -1,3 +1,3 @@
-module github.com/Pkandepaneni/golden-path
+module github.com/PradeepKandepaneni/golden-path
 
 go 1.22
