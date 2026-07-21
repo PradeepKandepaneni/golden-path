@@ -19,7 +19,7 @@ spec:
           # CI rewrites this tag to the git SHA before applying. Locally you load
           # the image into kind under this exact name:tag.
           image: golden-path:local
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: Never
           ports:
             - containerPort: 8080
           readinessProbe:

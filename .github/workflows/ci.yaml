@@ -1,8 +1,5 @@
 name: ci
 
-# Runs on every push and PR. On a PUBLIC repo, GitHub Actions minutes are
-# unlimited and free, and the kind cluster runs inside the runner — so this
-# entire pipeline, including a live Kubernetes deploy, costs nothing.
 on:
   push:
     branches: [main]
@@ -16,10 +13,8 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.22"
-      - name: Vet
-        run: go vet ./...
-      - name: Unit tests
-        run: go test ./... -v
+      - run: go vet ./...
+      - run: go test ./... -v
 
   build-and-deploy:
     runs-on: ubuntu-latest
@@ -46,13 +41,26 @@ jobs:
       - name: Load image into kind
         run: kind load docker-image golden-path:${{ steps.vars.outputs.sha }} --name golden-path
 
+      - name: Confirm image is on the node
+        run: docker exec golden-path-control-plane crictl images | grep golden-path || echo "IMAGE NOT ON NODE"
+
       - name: Pin manifest to this build's immutable tag
         run: sed -i "s|golden-path:local|golden-path:${{ steps.vars.outputs.sha }}|" k8s/deployment.yaml
 
       - name: Deploy
+        run: kubectl apply -f k8s/
+
+      - name: Wait for rollout
+        run: kubectl rollout status deployment/golden-path --timeout=180s
+
+      - name: Diagnostics (only if the deploy failed)
+        if: failure()
         run: |
-          kubectl apply -f k8s/
-          kubectl rollout status deployment/golden-path --timeout=120s
+          echo "===== PODS ====="; kubectl get pods -o wide
+          echo "===== DEPLOYMENT ====="; kubectl describe deployment/golden-path
+          echo "===== POD DETAIL ====="; kubectl describe pods -l app=golden-path
+          echo "===== EVENTS ====="; kubectl get events --sort-by=.lastTimestamp | tail -40
+          echo "===== LOGS ====="; kubectl logs -l app=golden-path --all-containers --tail=100 || true
 
       - name: Smoke test (in-cluster)
         run: |
